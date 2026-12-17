@@ -27,7 +27,7 @@ import os
 import logging
 import unittest
 from decimal import Decimal
-from service.models import Product, Category, db
+from service.models import Product, Category, db, DataValidationError
 from service import app
 from tests.factories import ProductFactory
 
@@ -72,7 +72,13 @@ class TestProductModel(unittest.TestCase):
 
     def test_create_a_product(self):
         """It should Create a product and assert that it exists"""
-        product = Product(name="Fedora", description="A red hat", price=12.50, available=True, category=Category.CLOTHS)
+        product = Product(
+            name="Fedora",
+            description="A red hat",
+            price=12.50,
+            available=True,
+            category=Category.CLOTHS
+        )
         self.assertEqual(str(product), "<Product Fedora id=[None]>")
         self.assertTrue(product is not None)
         self.assertEqual(product.id, None)
@@ -206,7 +212,7 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(len(found_products), count)
 
         for product in found_products:
-            self.assertEqual(product.available, availability)   
+            self.assertEqual(product.available, availability)
 
     def test_find_by_category(self):
         """Find Products by Category"""
@@ -227,4 +233,59 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(len(found_products), count)
 
         for product in found_products:
-            self.assertEqual(product.category, category)                     
+            self.assertEqual(product.category, category)
+
+    def test_update_product_without_id(self):
+        """It should reject updating a Product without an ID"""
+        product = ProductFactory()
+        product.id = None
+
+        with self.assertRaises(DataValidationError):
+            product.update()
+
+    def test_deserialize_invalid_boolean(self):
+        """It should reject an invalid availability value"""
+        product = ProductFactory()
+        data = product.serialize()
+        data["available"] = "invalid"
+
+        new_product = Product()
+
+        with self.assertRaises(DataValidationError):
+            new_product.deserialize(data)
+
+    def test_deserialize_missing_attribute(self):
+        """It should reject a Product with a missing attribute"""
+        product = ProductFactory()
+        data = product.serialize()
+
+        del data["name"]
+
+        new_product = Product()
+
+        with self.assertRaises(DataValidationError):
+            new_product.deserialize(data)
+
+    def test_deserialize_invalid_body(self):
+        """It should reject a Product with an invalid request body"""
+        product = Product()
+
+        with self.assertRaises(DataValidationError):
+            product.deserialize(None)
+
+    def test_find_by_price(self):
+        """It should Find Products by Price"""
+        products = ProductFactory.create_batch(5)
+
+        for product in products:
+            product.id = None
+            product.create()
+
+        price = products[0].price
+
+        found_products = Product.find_by_price(str(price)).all()
+
+        self.assertGreaterEqual(len(found_products), 1)
+
+        for product in found_products:
+            self.assertEqual(product.price, price)

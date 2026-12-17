@@ -270,7 +270,7 @@ class TestProductRoutes(TestCase):
 
         for product in data:
             self.assertEqual(product["name"], test_name)
-    
+
     def test_query_by_category(self):
         """It should Query Products by category"""
         products = self._create_products(10)
