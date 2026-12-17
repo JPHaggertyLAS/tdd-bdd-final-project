@@ -105,6 +105,56 @@ def step_impl(context, element_name):
 ##################################################################
 
 ## UPDATE CODE HERE ##
+@when('I press the "{button}" button')
+def step_impl(context, button):
+    """Click a button on the Product Catalog page"""
+    button_id = button.lower() + '-btn'
+    element = WebDriverWait(context.driver, context.wait_seconds).until(
+        expected_conditions.element_to_be_clickable((By.ID, button_id))
+    )
+    element.click()
+
+@then('I should see the message "{message}"')
+def step_impl(context, message):
+    """Verify the flash message contains the expected text"""
+    found = WebDriverWait(context.driver, context.wait_seconds).until(
+        expected_conditions.text_to_be_present_in_element(
+            (By.ID, "flash_message"),
+            message
+        )
+    )
+    assert found
+
+@then('I should see "{text_string}"')
+def step_impl(context, text_string):
+    """Verify that the expected text appears on the page"""
+    element = WebDriverWait(context.driver, context.wait_seconds).until(
+        expected_conditions.presence_of_element_located(
+            (By.TAG_NAME, "body")
+        )
+    )
+    assert text_string in element.text
+
+@then('I should see "{name}" in the results')
+def step_impl(context, name):
+    """Verify that a product appears in the search results"""
+    found = WebDriverWait(context.driver, context.wait_seconds).until(
+        expected_conditions.text_to_be_present_in_element(
+            (By.ID, "search_results"),
+            name
+        )
+    )
+    assert found
+
+@then('I should not see "{name}" in the results')
+def step_impl(context, name):
+    """Verify that a product does not appear in the search results"""
+    found = WebDriverWait(context.driver, context.wait_seconds).until(
+        expected_conditions.presence_of_element_located(
+            (By.ID, "search_results")
+        )
+    )
+    assert name not in found.text
 
 ##################################################################
 # This code works because of the following naming convention:
